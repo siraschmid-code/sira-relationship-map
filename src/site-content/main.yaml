@@ -1,0 +1,55 @@
+# Main entities for the SIRA relationship map (test extract).
+
+projects:
+  - slug: sira-core
+    title: Archiv der olfaktorischen Erinnerungen
+    published: true
+    description: Umbrella narrative and anchor for the map demo.
+    partOfSeries: null
+    relatedProjects:
+      - Flechtwerk
+      - Geruchsarchiv
+      - Geruchsverkostung
+      - Textbausteine
+
+#  Haupt-Relationen
+
+  - slug: Flechtwerk
+    title: Flechtwerk der Relationen
+    published: true
+    description: Sub-thread under the core; shop, portfolios, and writing attach here.
+    partOfSeries: null
+    relatedProjects:
+      - Geruchsarchiv
+      - Geruchsverkostung
+      - Textbausteine
+
+  - slug: Geruchsarchiv
+    title: Geruchsarchiv
+    published: true
+    description: Sub-thread under the core; shop, portfolios, and writing attach here.
+    partOfSeries: null
+    relatedProjects:
+      - Flechtwerk
+      - Geruchsverkostung
+      - Textbausteine
+
+  - slug: Geruchsverkostung
+    title: Geruchsverkostung
+    published: true
+    description: Sub-thread under the core; shop, portfolios, and writing attach here.
+    partOfSeries: null
+    relatedProjects:
+      - Flechtwerk
+      - Geruchsarchiv
+      - Textbausteine
+
+  - slug: Textbausteine
+    title: Textbausteine
+    published: true
+    description: Sub-thread under the core; shop, portfolios, and writing attach here.
+    partOfSeries: null
+    relatedProjects:
+      - Flechtwerk
+      - Geruchsarchiv
+      - Geruchsverkostung

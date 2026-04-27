@@ -1,0 +1,77 @@
+{
+  "v": 2,
+  "positions": {
+    "project:Flechtwerk": [
+      1244.3,
+      730.9
+    ],
+    "project:Geruchsarchiv": [
+      464.6,
+      790.3
+    ],
+    "project:Geruchsverkostung": [
+      902.7,
+      349.5
+    ],
+    "project:sira-core": [
+      859.4,
+      525.1
+    ],
+    "project:Textbausteine": [
+      252.1,
+      415.7
+    ],
+    "shop:thread:Flechtwerk:materiell": [
+      1332.9,
+      822.6
+    ],
+    "shop:thread:Flechtwerk:materiell:materiell-next-layer": [
+      1258.3,
+      1071.4
+    ],
+    "shop:thread:Flechtwerk:materiell:materiell-next-layer:materiell-next-next-layer": [
+      1205.7,
+      1141
+    ],
+    "shop:thread:Flechtwerk:sprachlich": [
+      1105,
+      831.5
+    ],
+    "shop:thread:Flechtwerk:visuell": [
+      1233,
+      886.1
+    ],
+    "shop:thread:Geruchsarchiv:material": [
+      426.3,
+      861.9
+    ],
+    "shop:thread:Geruchsarchiv:molekuele": [
+      271.8,
+      873
+    ],
+    "shop:thread:Geruchsarchiv:technik": [
+      337.9,
+      943.7
+    ],
+    "shop:thread:Geruchsverkostung:01": [
+      884.1,
+      197.8
+    ],
+    "shop:thread:Geruchsverkostung:02": [
+      1138.2,
+      205.5
+    ],
+    "shop:thread:Geruchsverkostung:03": [
+      911.2,
+      136.1
+    ],
+    "shop:thread:Textbausteine:kritik-des-narrativen": [
+      350.2,
+      230.8
+    ],
+    "shop:thread:Textbausteine:sprachkritik": [
+      291.9,
+      278.5
+    ]
+  }
+}

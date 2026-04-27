@@ -1,0 +1,40 @@
+---
+/**
+ * One-page relationship map: content from `src/site-content/` (main.yaml + Markdown).
+ */
+import MinimalLayout from "@/layouts/MinimalLayout.astro";
+import ConnectionsGraph from "@/components/ConnectionsGraph.astro";
+import {
+  buildConnectionsGraphFromSiteContent,
+  layoutConnectionsGraph,
+} from "@/lib/connections-graph";
+
+const graph = buildConnectionsGraphFromSiteContent();
+const {
+  positioned,
+  links,
+  viewBox,
+  regions,
+  algoDotPositions,
+  defaultsFingerprint,
+} = layoutConnectionsGraph(graph);
+---
+
+<MinimalLayout title="SIRA — relationship map (test)" description="Local prototype map from YAML + Markdown.">
+  <div class="mx-auto max-w-[1820px] px-4 py-10 md:px-6">
+    <h1 class="mb-3 text-2xl font-semibold text-lens-gray-headlines dark:text-white md:text-3xl">
+      Relationship Map
+    </h1>
+
+    <div class="mb-6">
+      <ConnectionsGraph
+        positioned={positioned}
+        links={links}
+        viewBox={viewBox}
+        regions={regions}
+        algoDotPositions={algoDotPositions}
+        defaultsFingerprint={defaultsFingerprint}
+      />
+    </div>
+  </div>
+</MinimalLayout>

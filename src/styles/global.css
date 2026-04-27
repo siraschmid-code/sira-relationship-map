@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Open Sans", Helvetica, Arial, sans-serif;
+  --color-lens-gray-50: #f6f5f5;
+  --color-lens-gray-75: #efeeee;
+  --color-lens-gray-100: #e7e6e6;
+  --color-lens-gray-200: #d1d0d0;
+  --color-lens-gray-300: #b0b0b0;
+  --color-lens-gray-400: #888888;
+  --color-lens-gray-500: #727171;
+  --color-lens-gray-600: #5d5d5d;
+  --color-lens-gray-700: #4f4f4f;
+  --color-lens-gray-800: #454545;
+  --color-lens-gray-900: #3d3c3c;
+  --color-lens-gray-950: #262626;
+  --color-lens-gray-975: #1a1a1a;
+  --color-lens-gray-1000: #111111;
+  --color-lens-gray: #727171;
+  --color-lens-gray-headlines: #1a1a1a;
+  --color-lens-gray-flow: #262626;
+  --color-dark-text: oklch(1 0 0);
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+html {
+  font-family: var(--font-sans);
+}

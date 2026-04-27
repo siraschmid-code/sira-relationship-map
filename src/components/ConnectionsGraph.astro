@@ -1,0 +1,396 @@
+---
+/**
+ * Constellation-style map: three separate clouds (hub + corners), small link dots,
+ * thin edges. No panel backgrounds.
+ */
+import {
+  type GraphLayoutRegion,
+  type GraphLink,
+  type GraphNodeKind,
+  type PositionedGraphNode,
+} from "@/lib/connections-graph";
+import { hubFrameLinkAnchor } from "@/lib/hub-link-anchor";
+import { LINK_DOT_R } from "@/lib/connections-word-cloud-layout";
+
+interface Props {
+  positioned: PositionedGraphNode[];
+  links: GraphLink[];
+  viewBox: string;
+  regions: GraphLayoutRegion[];
+  /** Pre-offset dot centers (for “Copy layout JSON” → default offsets file). */
+  algoDotPositions?: Record<string, [number, number]>;
+  /** Hash of baked default JSON; must match localStorage or drag extras are dropped. */
+  defaultsFingerprint: string;
+}
+
+const {
+  positioned,
+  links,
+  viewBox,
+  regions,
+  algoDotPositions = {},
+  defaultsFingerprint,
+} = Astro.props;
+
+/** Shared SVG `<text>` styling for node labels (single- or two-line). */
+const LABEL_TEXT_CLASS =
+  "select-none font-sans fill-lens-gray-flow dark:fill-white";
+
+/** Toolbar actions above the SVG (Copy / Reset). */
+const TOOLBAR_BTN_CLASS =
+  "border border-lens-gray-200 bg-white px-3 py-1 font-semibold text-lens-gray-900 hover:bg-lens-gray-75 dark:border-white/20 dark:bg-black dark:text-white dark:hover:bg-lens-gray-950";
+
+function isTwoLineLabel(n: PositionedGraphNode): boolean {
+  return (
+    n.labelLine2 != null &&
+    n.labelLine1Y != null &&
+    n.labelLine2Y != null
+  );
+}
+
+function fontWeightFor(kind: GraphNodeKind): string {
+  if (kind === "project") return "600";
+  return "500";
+}
+
+/**
+ * Hover / hit rect matches the word-cloud collision box (centered at dot row, full label width).
+ * Keeps invisible targets aligned with glyph bounds so adjacent rows do not steal hover.
+ */
+function hitBounds(n: PositionedGraphNode): {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+} {
+  const pad = 3;
+  if (n.isHubAnchor) {
+    return {
+      x: n.labelX - n.cloudHitW / 2 - pad,
+      y: n.y - n.cloudHitH / 2 - pad,
+      width: Math.max(12, n.cloudHitW + 2 * pad),
+      height: Math.max(12, n.cloudHitH + 2 * pad),
+    };
+  }
+  if (n.dotEastOfLabel === true && n.labelGlyphWidth != null) {
+    const glyphRight = n.labelX;
+    const glyphLeft = glyphRight - n.labelGlyphWidth;
+    const dotLeft = n.x - LINK_DOT_R;
+    const dotRight = n.x + LINK_DOT_R;
+    const left = Math.min(glyphLeft, dotLeft) - pad;
+    const right = Math.max(glyphRight, dotRight) + pad;
+    return {
+      x: left,
+      y: n.y - n.cloudHitH / 2 - pad,
+      width: Math.max(12, right - left),
+      height: Math.max(12, n.cloudHitH + 2 * pad),
+    };
+  }
+  const halfW = n.cloudHitW / 2;
+  const halfH = n.cloudHitH / 2;
+  const cx = n.x - LINK_DOT_R + halfW;
+  const cy = n.y;
+  return {
+    x: cx - halfW - pad,
+    y: cy - halfH - pad,
+    width: Math.max(12, n.cloudHitW + 2 * pad),
+    height: Math.max(12, n.cloudHitH + 2 * pad),
+  };
+}
+
+const byId = new Map(positioned.map((n) => [n.id, n]));
+
+function linkEndpoint(
+  from: PositionedGraphNode,
+  to: PositionedGraphNode
+): { x: number; y: number } {
+  if (from.isHubAnchor && from.hubTitleFrame != null) {
+    return hubFrameLinkAnchor(from.hubTitleFrame, to.x, to.y);
+  }
+  return { x: from.x, y: from.y };
+}
+---
+
+<div
+  class="connections-graph-wrap w-full max-w-[min(100%,1820px)] overflow-x-auto px-1 py-3 md:px-2 md:py-4"
+  data-defaults-fingerprint={defaultsFingerprint}
+>
+  <div
+    class="mb-2 flex flex-wrap items-center justify-end gap-3 text-xs uppercase tracking-wide text-lens-gray dark:text-lens-gray-300"
+  >
+    <span class="normal-case tracking-normal text-lens-gray-flow dark:text-white/80">
+      Drag nodes to tweak; extras save in this browser only. Shift-click nodes to multi-select. Click whitespace to clear focus/selection. Export captures current state. After you paste new defaults into{" "}
+      <code class="text-[11px]">connections-graph-default-offsets.json</code>. Use Copy layout JSON to replace the whole file.
+    </span>
+    <button type="button" data-connections-graph-export-svg class={TOOLBAR_BTN_CLASS}>
+      Export SVG
+    </button>
+    <button type="button" data-connections-graph-export-png class={TOOLBAR_BTN_CLASS}>
+      Export PNG
+    </button>
+    <button
+      type="button"
+      data-connections-graph-copy-defaults
+      class={TOOLBAR_BTN_CLASS}
+    >
+      Copy layout JSON
+    </button>
+    <button type="button" data-connections-graph-reset class={TOOLBAR_BTN_CLASS}>
+      Reset positions
+    </button>
+  </div>
+  <script
+    type="application/json"
+    id="connections-graph-algo-dots"
+    is:inline
+    set:html={JSON.stringify(algoDotPositions)}
+  />
+  <svg
+    data-connections-graph-root
+    viewBox={viewBox}
+    class="connections-graph-svg h-auto min-w-[960px] w-full"
+    role="img"
+    aria-label="Relationship map: constellation of projects, writing, and shop"
+  >
+    <title>Project relationships map (test)</title>
+
+    {
+      links.map((link) => {
+        const a = byId.get(link.source);
+        const b = byId.get(link.target);
+        if (!a || !b) return null;
+        const common = {
+          "class": "connections-graph-line",
+          "data-edge": "1",
+          "data-source": link.source,
+          "data-target": link.target,
+        } as const;
+        const p1 = linkEndpoint(a, b);
+        const p2 = linkEndpoint(b, a);
+        return (
+          <line
+            {...common}
+            x1={p1.x}
+            y1={p1.y}
+            x2={p2.x}
+            y2={p2.y}
+          />
+        );
+      })
+    }
+
+    {
+      regions.map((region) => (
+        <g
+          role="group"
+          aria-label={region.ariaLabel}
+          class="connections-graph-region"
+          data-graph-column={region.column}
+        >
+          <rect
+            class="connections-graph-region-bounds"
+            x={region.x}
+            y={region.y}
+            width={region.width}
+            height={region.height}
+          />
+          {positioned
+            .filter((n) => n.column === region.column)
+            .map((n) => {
+              const hb = hitBounds(n);
+              const fw = fontWeightFor(n.kind);
+              const two = isTwoLineLabel(n);
+              return (
+                <g
+                  data-node-id={n.id}
+                  data-node-kind={n.kind}
+                  data-base-dot-x={n.x}
+                  data-base-dot-y={n.y}
+                  data-drag-dx="0"
+                  data-drag-dy="0"
+                  data-hub-frame-x={n.hubTitleFrame?.x}
+                  data-hub-frame-y={n.hubTitleFrame?.y}
+                  data-hub-frame-w={n.hubTitleFrame?.w}
+                  data-hub-frame-h={n.hubTitleFrame?.h}
+                  class:list={[
+                    "connections-graph-node touch-none select-none",
+                    { "connections-graph-node--hub": n.isHubAnchor },
+                  ]}
+                >
+                  <rect
+                    x={hb.x}
+                    y={hb.y}
+                    width={hb.width}
+                    height={hb.height}
+                    fill="transparent"
+                    stroke="none"
+                  />
+                  {!n.isHubAnchor && (
+                    <circle
+                      cx={n.x}
+                      cy={n.y}
+                      r={LINK_DOT_R}
+                      class="connections-graph-dot"
+                    />
+                  )}
+                  {n.isHubAnchor && n.hubTitleFrame != null && (
+                    <rect
+                      x={n.hubTitleFrame.x}
+                      y={n.hubTitleFrame.y}
+                      width={n.hubTitleFrame.w}
+                      height={n.hubTitleFrame.h}
+                      rx="6"
+                      ry="6"
+                      class="connections-graph-hub-title-frame"
+                    />
+                  )}
+                  <a
+                    href={n.href}
+                    class="no-underline hover:opacity-85"
+                    title={n.label}
+                  >
+                    {two ? (
+                      <>
+                        <text
+                          x={n.labelX}
+                          y={n.labelLine1Y}
+                          font-size={n.cloudFontSize}
+                          font-weight={fw}
+                          text-anchor={n.labelTextAnchor}
+                          dominant-baseline="middle"
+                          class={LABEL_TEXT_CLASS}
+                        >
+                          {n.labelDisplay}
+                        </text>
+                        <text
+                          x={n.labelX}
+                          y={n.labelLine2Y}
+                          font-size={n.cloudFontSize}
+                          font-weight={fw}
+                          text-anchor={n.labelTextAnchor}
+                          dominant-baseline="middle"
+                          class={LABEL_TEXT_CLASS}
+                        >
+                          {n.labelLine2}
+                        </text>
+                      </>
+                    ) : (
+                      <text
+                        x={n.labelX}
+                        y={n.labelY}
+                        font-size={n.cloudFontSize}
+                        font-weight={fw}
+                        text-anchor={n.labelTextAnchor}
+                        dominant-baseline="middle"
+                        class:list={[
+                          LABEL_TEXT_CLASS,
+                          n.isHubAnchor &&
+                            "tracking-wide [font-variant-ligatures:none]",
+                        ]}
+                      >
+                        {n.labelDisplay}
+                      </text>
+                    )}
+                  </a>
+                </g>
+              );
+            })}
+        </g>
+      ))
+    }
+  </svg>
+</div>
+
+<style>
+  .connections-graph-node {
+    cursor: grab;
+  }
+  .connections-graph-node--selected > rect:first-of-type {
+    stroke: var(--color-lens-gray-flow);
+    stroke-width: 1.25;
+  }
+  .connections-graph-node--active text {
+    fill: var(--color-lens-gray-flow);
+  }
+  .connections-graph-node--dim text {
+    fill: var(--color-lens-gray);
+  }
+  :global(.dark) .connections-graph-node--active text {
+    fill: var(--color-dark-text);
+  }
+  :global(.dark) .connections-graph-node--dim text {
+    fill: rgb(255 255 255 / 0.45);
+  }
+  :global(.dark) .connections-graph-node--selected > rect:first-of-type {
+    stroke: var(--color-dark-text);
+  }
+  .connections-graph-node--hub {
+    cursor: grab;
+  }
+  .connections-graph--dragging .connections-graph-node {
+    cursor: grabbing;
+  }
+  .connections-graph--dragging .connections-graph-node--hub {
+    cursor: grabbing;
+  }
+  .connections-graph-hub-title-frame {
+    fill: rgb(255 255 255 / 0.72);
+    stroke: var(--color-lens-gray-200);
+    stroke-width: 1.25;
+    pointer-events: none;
+  }
+  :global(.dark) .connections-graph-hub-title-frame {
+    fill: rgb(0 0 0 / 0.45);
+    stroke: rgb(255 255 255 / 0.22);
+  }
+  .connections-graph-dot {
+    fill: #111111;
+  }
+  :global(.dark) .connections-graph-dot {
+    fill: oklch(1 0 0);
+  }
+  .connections-graph-region-bounds {
+    fill: none;
+    stroke: none;
+    pointer-events: none;
+  }
+  .connections-graph-line {
+    stroke: var(--color-lens-gray-400);
+    stroke-width: 1;
+    opacity: 0.32;
+  }
+  :global(.dark) .connections-graph-line {
+    stroke: rgb(255 255 255 / 0.2);
+    opacity: 0.38;
+  }
+  .connections-graph--hover .connections-graph-line--dim {
+    opacity: 0.07;
+  }
+  .connections-graph-line--active {
+    stroke: var(--color-lens-gray-flow);
+    stroke-width: 1.50;
+    opacity: 0.92;
+  }
+  :global(.dark) .connections-graph-line--active {
+    /* Same role as flow text on dark backgrounds (see site.css --color-dark-text). */
+    stroke: var(--color-dark-text);
+    opacity: 0.88;
+  }
+</style>
+
+<script>
+  import {
+    armConnectionsGraphPageLoad,
+    bootConnectionsGraphIfPresent,
+  } from "@/lib/connections-graph-interactive";
+
+  armConnectionsGraphPageLoad();
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootConnectionsGraphIfPresent, {
+      once: true,
+    });
+  } else {
+    queueMicrotask(bootConnectionsGraphIfPresent);
+  }
+</script>
